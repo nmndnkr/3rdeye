@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>3rd Eye</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#0a0a0a;color:#f0f0f0;min-height:100vh}
+
+#landing{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:2rem;text-align:center}
+#landing h1{font-size:2.6rem;font-weight:700;letter-spacing:-.04em;margin-bottom:.5rem}
+#landing .tagline{color:#444;font-size:.9rem;max-width:500px;line-height:1.7;margin-bottom:2.5rem}
+.profile-cards{display:flex;gap:.75rem;margin-bottom:1.5rem;flex-wrap:wrap;justify-content:center}
+.profile-card{background:#111;border:1.5px solid #1e1e1e;border-radius:12px;padding:1.1rem 1.25rem;cursor:pointer;transition:all .2s;width:160px;text-align:left}
+.profile-card:hover{border-color:#333}
+.profile-card.selected{border-color:#f0f0f0}
+.profile-card .icon{font-size:1.4rem;margin-bottom:.4rem}
+.profile-card .pname{font-size:.88rem;font-weight:600;margin-bottom:.25rem}
+.profile-card .pdesc{font-size:.7rem;color:#555;line-height:1.4}
+.guest-link{font-size:.75rem;color:#2a2a2a;cursor:pointer;text-decoration:underline;margin-top:.5rem}
+.guest-link:hover{color:#555}
+.enter-btn{background:#f0f0f0;color:#0a0a0a;border:none;padding:.7rem 2rem;border-radius:8px;font-size:.9rem;font-weight:600;cursor:pointer;display:none;margin-top:.75rem}
+.enter-btn.visible{display:block}
+
+#app{display:none;flex-direction:column;align-items:center;padding:0 1rem 3rem}
+.app-header{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:720px;padding:1.1rem 0 .5rem}
+.app-title{font-size:1.1rem;font-weight:700;letter-spacing:-.02em}
+.profile-badge{font-size:.7rem;padding:.22rem .65rem;border-radius:999px;font-weight:500;border:1px solid #222;color:#666;cursor:pointer}
+.profile-badge:hover{border-color:#444}
+
+.chat-wrap{width:100%;max-width:720px}
+.suggestions{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.8rem}
+.sug{background:#0d0d0d;border:1px solid #161616;color:#444;padding:.25rem .65rem;border-radius:999px;font-size:.72rem;cursor:pointer;transition:all .15s}
+.sug:hover{border-color:#2a2a2a;color:#888}
+.messages{display:flex;flex-direction:column;gap:.5rem;margin-bottom:.65rem}
+.msg{padding:.65rem .9rem;border-radius:9px;font-size:.83rem;line-height:1.55;max-width:85%}
+.msg.user{background:#141414;border:1px solid #1e1e1e;align-self:flex-end;color:#aaa}
+.msg.agent{background:#0d0d0d;border:1px solid #141414;align-self:flex-start;color:#666}
+.msg.thinking{color:#2a2a2a;font-style:italic;border-color:#0f0f0f}
+.input-row{display:flex;gap:.4rem}
+.chat-input{flex:1;background:#111;border:1px solid #1e1e1e;color:#f0f0f0;padding:.65rem .9rem;border-radius:9px;font-size:.88rem;outline:none}
+.chat-input:focus{border-color:#2e2e2e}
+.send-btn{background:#f0f0f0;border:none;color:#0a0a0a;padding:.65rem 1rem;border-radius:9px;cursor:pointer;font-size:.85rem;font-weight:600}
+.send-btn:disabled{opacity:.3;cursor:not-allowed}
+
+.results{display:flex;flex-direction:row;gap:1rem;overflow-x:auto;width:100%;max-width:720px;margin-top:1rem;padding-bottom:.5rem;align-items:flex-start}
+.results::-webkit-scrollbar{height:3px}
+.results::-webkit-scrollbar-thumb{background:#1a1a1a;border-radius:2px}
+
+.card{background:#111;border:1px solid #1a1a1a;border-radius:12px;overflow:hidden;min-width:330px;max-width:330px;flex-shrink:0}
+.street-img{width:100%;height:180px;object-fit:cover;display:block;background:#0d0d0d}
+.card-body{padding:.9rem;display:flex;flex-direction:column;gap:.7rem}
+.row-header{display:flex;justify-content:space-between;align-items:flex-start;gap:.4rem}
+.card-city{font-size:.62rem;color:#3a3a3a;text-transform:uppercase;letter-spacing:.06em}
+.card-name{font-size:1.05rem;font-weight:600}
+.badge{font-size:.62rem;padding:.18rem .5rem;border-radius:999px;font-weight:500;white-space:nowrap;flex-shrink:0}
+.badge.early{background:#0d1f0d;color:#4ade80;border:1px solid #1a3d1a}
+.badge.accelerating{background:#1a1800;color:#facc15;border:1px solid #2e2a00}
+.badge.peak{background:#1f0d0d;color:#f87171;border:1px solid #3d1a1a}
+.badge.cooling{background:#0d0d1f;color:#818cf8;border:1px solid #1a1a3d}
+.badge.unknown{background:#141414;color:#333;border:1px solid #1a1a1a}
+.metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.35rem}
+.metric{background:#0d0d0d;border:1px solid #141414;border-radius:6px;padding:.5rem .6rem}
+.metric-label{font-size:.6rem;color:#333;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.18rem}
+.metric-value{font-size:1rem;font-weight:600;color:#f0f0f0}
+.metric-value.up{color:#22c55e}
+.metric-value.warn{color:#f97316}
+.metric-value.bad{color:#ef4444}
+.metric-value.na{color:#2a2a2a;font-size:.75rem}
+.sec-label{font-size:.6rem;color:#2a2a2a;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.4rem}
+.bars{display:flex;flex-direction:column;gap:.35rem}
+.bar-row{display:flex;align-items:center;gap:.5rem}
+.bar-label{font-size:.65rem;color:#333;width:100px;flex-shrink:0}
+.bar-track{flex:1;height:5px;background:#0d0d0d;border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;transition:width .5s ease}
+.what-i-see{font-size:.72rem;color:#3a3a3a;font-style:italic;line-height:1.5;margin-top:.25rem}
+.divider{height:1px;background:#111}
+
+/* recommendation — MOVED UP, prominent */
+.rec-box{border-radius:8px;padding:.7rem;border:1px solid;position:relative}
+.rec-box.HIGH{background:#0d1f0d;border-color:#1a3d1a}
+.rec-box.MEDIUM{background:#1a1800;border-color:#2e2a00}
+.rec-box.LOW{background:#1f0d0d;border-color:#3d1a1a}
+.rec-box.unavailable{background:#0d0d0d;border-color:#141414}
+.rec-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:.35rem}
+.rec-label{font-size:.62rem;color:#555;text-transform:uppercase;letter-spacing:.05em}
+.rec-level{font-size:.68rem;font-weight:600;padding:.12rem .45rem;border-radius:999px}
+.rec-level.HIGH{background:#1a3d1a;color:#4ade80}
+.rec-level.MEDIUM{background:#2e2a00;color:#facc15}
+.rec-level.LOW{background:#3d1a1a;color:#f87171}
+.rec-level.unavailable{background:#1a1a1a;color:#444}
+.rec-rationale{font-size:.73rem;color:#777;line-height:1.5;margin-bottom:.25rem}
+.rec-action{font-size:.73rem;color:#999;font-weight:500}
+.speak-btn{position:absolute;top:.6rem;right:.6rem;background:transparent;border:1px solid #2a2a2a;color:#444;padding:.18rem .5rem;border-radius:5px;font-size:.65rem;cursor:pointer;transition:all .15s}
+.speak-btn:hover{border-color:#555;color:#888}
+.speak-btn.speaking{border-color:#22c55e;color:#22c55e}
+
+/* strategy — compact single column */
+.strategy-list{display:flex;flex-direction:column;gap:.3rem}
+.s-row{display:flex;gap:.5rem;align-items:flex-start}
+.s-key{font-size:.62rem;color:#333;text-transform:uppercase;letter-spacing:.04em;width:80px;flex-shrink:0;padding-top:.1rem}
+.s-val{font-size:.73rem;color:#666;line-height:1.45}
+
+.news-list{display:flex;flex-direction:column;gap:.3rem}
+.news-item{background:#0d0d0d;border:1px solid #111;border-radius:6px;padding:.5rem .6rem}
+.news-title{font-size:.74rem;color:#999;font-weight:500;margin-bottom:.12rem}
+.news-rel{font-size:.67rem;color:#3a3a3a;line-height:1.4}
+.news-date{font-size:.6rem;color:#222;margin-top:.1rem}
+.card-source{font-size:.6rem;color:#1a1a1a}
+</style>
+</head>
+<body>
+
+<div id="landing">
+  <h1>3rd Eye</h1>
+  <p class="tagline">A neighborhood intelligence platform that surfaces real estate signals, crime trends, rent data, and infrastructure development across NYC neighborhoods — in seconds. Built for professionals who need Palantir-grade geo-intelligence at SaaS speed.</p>
+  <div class="profile-cards">
+    <div class="profile-card" onclick="selectProfile('developer',this)">
+      <div class="icon">🏗️</div>
+      <div class="pname">Developer</div>
+      <div class="pdesc">Land acquisition, zoning signals, demand forecasting</div>
+    </div>
+    <div class="profile-card" onclick="selectProfile('insurance',this)">
+      <div class="icon">🛡️</div>
+      <div class="pname">Insurance</div>
+      <div class="pdesc">Risk scoring, income proxies, premium calibration</div>
+    </div>
+    <div class="profile-card" onclick="selectProfile('renter',this)">
+      <div class="icon">🏠</div>
+      <div class="pname">Renter</div>
+      <div class="pdesc">Connectivity, safety, neighborhood vibe</div>
+    </div>
+  </div>
+  <button class="enter-btn" id="enterBtn" onclick="enterApp()">Enter 3rd Eye</button>
+  <span class="guest-link" onclick="selectProfile('developer',null);enterApp()">Continue as guest (Developer)</span>
+</div>
+
+<div id="app">
+  <div class="app-header">
+    <span class="app-title">3rd Eye</span>
+    <span class="profile-badge" id="profileBadge" onclick="backToLanding()">🏗️ Developer ↩</span>
+  </div>
+  <div class="chat-wrap">
+    <div class="suggestions" id="suggestions"></div>
+    <div class="messages" id="messages"></div>
+    <div class="input-row">
+      <input class="chat-input" id="chatInput" placeholder="Ask about any neighborhood..."
+        onkeydown="if(event.key==='Enter')send()">
+      <button class="send-btn" id="sendBtn" onclick="send()">Ask</button>
+    </div>
+  </div>
+  <div class="results" id="results"></div>
+</div>
+
+<script>
+const API = "http://localhost:8000";
+let userProfile = "developer";
+let isSpeaking = false;
+
+const PROFILE_META = {
+  developer:{icon:"🏗️",label:"Developer",sugs:["What's happening in Bushwick?","Compare Williamsburg and Greenpoint","Where to invest in Brooklyn?","Show me Long Island City","Crown Heights zoning signals"]},
+  insurance: {icon:"🛡️",label:"Insurance",sugs:["Risk profile for Bed-Stuy","Crime trends in Harlem","Compare Sunset Park and Jackson Heights","Flood risk in Williamsburg","High-income signal in LIC"]},
+  renter:    {icon:"🏠",label:"Renter",sugs:["Best value near Midtown","Is Astoria good for transit?","Compare Bushwick and Crown Heights","Safe neighborhoods under $2500","Show me Jackson Heights"]},
+};
+
+function selectProfile(p,el){
+  userProfile=p;
+  document.querySelectorAll(".profile-card").forEach(c=>c.classList.remove("selected"));
+  if(el) el.classList.add("selected");
+  document.getElementById("enterBtn").classList.add("visible");
+}
+
+function enterApp(){
+  document.getElementById("landing").style.display="none";
+  document.getElementById("app").style.display="flex";
+  const m=PROFILE_META[userProfile];
+  document.getElementById("profileBadge").textContent=m.icon+" "+m.label+" ↩";
+  document.getElementById("suggestions").innerHTML=m.sugs.map(s=>`<span class="sug" onclick="send('${s.replace(/'/g,"\\'")}')">${s}</span>`).join("");
+}
+
+function backToLanding(){
+  speechSynthesis.cancel();
+  document.getElementById("app").style.display="none";
+  document.getElementById("landing").style.display="flex";
+}
+
+function addMsg(text,type){
+  const el=document.createElement("div");
+  el.className=`msg ${type}`;
+  el.textContent=text;
+  document.getElementById("messages").appendChild(el);
+  el.scrollIntoView({behavior:"smooth"});
+  return el;
+}
+
+async function send(preset){
+  const input=document.getElementById("chatInput");
+  const msg=preset||input.value.trim();
+  if(!msg) return;
+  input.value="";
+  document.getElementById("sendBtn").disabled=true;
+  addMsg(msg,"user");
+  const thinking=addMsg("Pulling Street View + analyzing...","thinking");
+  try{
+    const res=await fetch(`${API}/chat`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:msg,profile:userProfile})});
+    const data=await res.json();
+    thinking.remove();
+    if(data.error){addMsg("Error: "+data.error,"agent");return;}
+    const results=data.results||[];
+    if(!results.length){addMsg("Couldn't identify a neighborhood. Try a specific name.","agent");return;}
+    const hint=data.intent?.response_hint;
+    if(hint) addMsg(hint,"agent");
+    document.getElementById("results").innerHTML="";
+    results.forEach(d=>{
+      if(d.error){addMsg(d.error,"agent");return;}
+      const card=buildCard(d);
+      document.getElementById("results").appendChild(card);
+    });
+    // Auto-speak first result recommendation
+    if(results[0]&&!results[0].error){
+      const rc=results[0].recommendation||{};
+      const txt=`${results[0].neighborhood}. ${rc.label||""}: ${rc.level||""}. ${rc.rationale||""} ${rc.action||""}`;
+      speakText(txt);
+    }
+  } catch(e){
+    thinking.remove();
+    addMsg("Backend not running — start uvicorn first","agent");
+  } finally {
+    document.getElementById("sendBtn").disabled=false;
+  }
+}
+
+function speakText(text){
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.rate=0.95;u.pitch=1;u.volume=1;
+  speechSynthesis.speak(u);
+}
+
+function val(v,fallback="⚠️ Signal unavailable"){
+  if(v===null||v===undefined||v==="") return fallback;
+  return v;
+}
+
+function buildCard(d){
+  const v=d.vision||{};
+  const cr=d.crime||{};
+  const s=d.strategy||{};
+  const rc=d.recommendation||{};
+  const news=d.news||[];
+  const cycle=v.cycle_signal||"unknown";
+  const crimeIdx=cr.index;
+  const crimeColor=crimeIdx==null?"na":crimeIdx<35?"up":crimeIdx<60?"warn":"bad";
+  const rentChange=d.rent_change_1yr_pct;
+  const recLevel=rc.level||"unavailable";
+
+  const bars=[
+    {label:"Construction",  key:"construction_intensity",bad:false},
+    {label:"Bldg quality",  key:"building_quality",      bad:false},
+    {label:"Luxury",        key:"luxury_signaling",      bad:false},
+    {label:"Retail density",key:"retail_density",        bad:false},
+    {label:"Vacancy",       key:"vacancy_visible",       bad:true},
+  ];
+
+  const recText=`${val(rc.label,"Signal")}: ${recLevel}. ${val(rc.rationale,"")} ${val(rc.action,"")}`;
+
+  const card=document.createElement("div");
+  card.className="card";
+  card.innerHTML=`
+  <img class="street-img" src="${d.image_url}" alt="Street View">
+  <div class="card-body">
+
+    <div class="row-header">
+      <div>
+        <div class="card-city">${val(d.city,"—")}</div>
+        <div class="card-name">${val(d.neighborhood,"—")}</div>
+      </div>
+      <span class="badge ${cycle}">${cycle.charAt(0).toUpperCase()+cycle.slice(1)} cycle</span>
+    </div>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-label">1BR rent</div>
+        <div class="metric-value">${d.rent_1br_current?"$"+d.rent_1br_current.toLocaleString()+"/mo":`<span class="na">⚠️ n/a</span>`}</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">YoY</div>
+        <div class="metric-value up">${rentChange!=null?"+"+rentChange+"%":`<span class="na">⚠️ n/a</span>`}</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Crime</div>
+        <div class="metric-value ${crimeColor}">${crimeIdx!=null?crimeIdx+"/100":`<span class="na">⚠️ n/a</span>`}</div>
+      </div>
+    </div>
+
+    ${userProfile==="renter"?`
+    <div class="metrics">
+      <div class="metric" style="grid-column:span 2">
+        <div class="metric-label">Subway</div>
+        <div class="metric-value" style="font-size:.78rem">${val(d.subway)}</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">To Midtown</div>
+        <div class="metric-value">${d.commute_midtown!=null?d.commute_midtown+"min":"⚠️ n/a"}</div>
+      </div>
+    </div>`:""}
+
+    <div class="divider"></div>
+
+    <!-- WHAT THIS MEANS — FIRST, most prominent -->
+    <div>
+      <div class="sec-label">What this means for you</div>
+      <div class="rec-box ${recLevel}">
+        <button class="speak-btn" onclick="speakText('${recText.replace(/'/g,"\\'")}');this.classList.add('speaking');setTimeout(()=>this.classList.remove('speaking'),3000)">▶ Speak</button>
+        <div class="rec-header">
+          <span class="rec-label">${val(rc.label,"Signal")}</span>
+          <span class="rec-level ${recLevel}">${recLevel}</span>
+        </div>
+        <div class="rec-rationale">${val(rc.rationale,"⚠️ Signal unavailable — data pending")}</div>
+        <div class="rec-action">${val(rc.action,"")}</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div>
+      <div class="sec-label">Visual signal</div>
+      <div class="bars">
+        ${bars.map(b=>{
+          const pct=(v[b.key]||0)*10;
+          const color=b.bad?"#ef4444":pct>60?"#22c55e":pct>30?"#f97316":"#222";
+          return `<div class="bar-row">
+            <span class="bar-label">${b.label}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color}"></div></div>
+          </div>`;
+        }).join("")}
+      </div>
+      <div class="what-i-see">${val(v.what_i_see,"")}</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div>
+      <div class="sec-label">Strategic context</div>
+      <div class="strategy-list">
+        <div class="s-row"><span class="s-key">Role</span><span class="s-val">${val(s.role)}</span></div>
+        <div class="s-row"><span class="s-key">Transit</span><span class="s-val">${val(s.connectivity)}</span></div>
+        <div class="s-row"><span class="s-key">Signal</span><span class="s-val">${val(s.signal)}</span></div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div>
+      <div class="sec-label">Recent developments</div>
+      <div class="news-list">
+        ${news.length?news.map(n=>`
+          <div class="news-item">
+            <div class="news-title">${val(n.title,"—")}</div>
+            <div class="news-rel">${val(n.relevance,"")}</div>
+            <div class="news-date">${val(n.recency,"")}</div>
+          </div>`).join("")
+        :`<div class="news-item"><div class="news-rel">⚠️ Signal unavailable — data pending</div></div>`}
+      </div>
+    </div>
+
+    <div class="card-source">Rent: ${val(d.rent_source,"—")} · Crime: ${val(cr.source,"public records")}</div>
+  </div>`;
+  return card;
+}
+</script>
+</body>
+</html>
